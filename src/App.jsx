@@ -1,6 +1,6 @@
 import './App.css'
 import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 const sections = [
   {
@@ -962,10 +962,189 @@ function ClassroomContent() {
   )
 }
 
+
+const recuerdosGroups = [
+  {
+    id: 'primaria',
+    title: 'Primaria',
+    subtitle: 'Actividades, aprendizajes y momentos compartidos durante esta etapa.',
+    folder: 'primaria',
+    filePrefix: 'primaria',
+    count: 9,
+  },
+  {
+    id: 'secundaria',
+    title: 'Secundaria',
+    subtitle: 'Recuerdos de las experiencias y actividades de nuestra comunidad estudiantil.',
+    folder: 'secundaria',
+    filePrefix: 'secundaria',
+    count: 15,
+  },
+  {
+    id: 'interclases-primaria',
+    title: 'Interclases Primaria',
+    subtitle: 'Los primeros encuentros, la alegría de participar y el trabajo en equipo.',
+    folder: 'interclases-primaria',
+    filePrefix: 'interclases-primaria',
+    count: 7,
+  },
+  {
+    id: 'interclases-secundaria',
+    title: 'Interclases Secundaria',
+    subtitle: 'Competencia, compañerismo y momentos que hacen parte de nuestra historia.',
+    folder: 'interclases-secundaria',
+    filePrefix: 'interclases-secundaria',
+    count: 24,
+  },
+]
+
+function RecuerdosGallery() {
+  const [selectedPhoto, setSelectedPhoto] = useState(null)
+  const galleryRefs = useRef({})
+
+  const photosByGroup = Object.fromEntries(
+    recuerdosGroups.map((group) => [
+      group.id,
+      Array.from({ length: group.count }, (_, index) => {
+        const number = index + 1
+        return {
+          src: `/recuerdos/${group.folder}/${group.filePrefix}-${number}.jpeg`,
+          alt: `Recuerdo de ${group.title} ${number}`,
+          caption: `${group.title} · ${String(number).padStart(2, '0')}`,
+        }
+      }),
+    ]),
+  )
+
+  const moveGallery = (groupId, direction) => {
+    const gallery = galleryRefs.current[groupId]
+    if (!gallery) return
+
+    const distance = Math.max(gallery.clientWidth * 0.78, 240)
+    gallery.scrollBy({ left: direction * distance, behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    if (!selectedPhoto) return undefined
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') setSelectedPhoto(null)
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectedPhoto])
+
+  return (
+    <section className="recuerdos-content" aria-label="Galerías de recuerdos deportivos">
+      <div className="recuerdos-heading">
+        <span className="recuerdos-eyebrow">NUESTRA HISTORIA DEPORTIVA</span>
+        <h2>Momentos que <span>nos unen.</span></h2>
+        <p>
+          Recorre los recuerdos de Primaria, Secundaria y nuestras jornadas
+          de Interclases. Cada fotografía hace parte de la historia de nuestra institución.
+        </p>
+      </div>
+
+      {recuerdosGroups.map((group, groupIndex) => (
+        <section className="recuerdos-gallery-section" key={group.id}>
+          <div className="recuerdos-gallery-heading">
+            <div>
+              <span className="recuerdos-gallery-kicker">
+                GALERÍA {String(groupIndex + 1).padStart(2, '0')}
+              </span>
+              <h3>{group.title}</h3>
+              <p>{group.subtitle}</p>
+            </div>
+            <div className="recuerdos-controls">
+              <button
+                type="button"
+                className="recuerdos-arrow"
+                onClick={() => moveGallery(group.id, -1)}
+                aria-label={`Desplazar ${group.title} hacia la izquierda`}
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                className="recuerdos-arrow"
+                onClick={() => moveGallery(group.id, 1)}
+                aria-label={`Desplazar ${group.title} hacia la derecha`}
+              >
+                ›
+              </button>
+            </div>
+          </div>
+
+          <div
+            className="recuerdos-track"
+            ref={(element) => {
+              galleryRefs.current[group.id] = element
+            }}
+            aria-label={`Fotografías de ${group.title}`}
+          >
+            {photosByGroup[group.id].map((photo, index) => (
+              <button
+                type="button"
+                className="recuerdos-photo"
+                key={photo.src}
+                onClick={() => setSelectedPhoto({ ...photo, groupTitle: group.title })}
+                aria-label={`Ampliar fotografía ${index + 1} de ${group.title}`}
+              >
+                <img src={photo.src} alt={photo.alt} loading="lazy" />
+                <span className="recuerdos-photo-overlay">
+                  <span>{String(index + 1).padStart(2, '0')}</span>
+                  <strong>Ver fotografía</strong>
+                  <span className="recuerdos-zoom" aria-hidden="true">↗</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <p className="recuerdos-swipe-hint">
+            Desliza para ver más fotografías <span aria-hidden="true">→</span>
+          </p>
+        </section>
+      ))}
+
+      {selectedPhoto && (
+        <div
+          className="recuerdos-lightbox"
+          role="presentation"
+          onClick={() => setSelectedPhoto(null)}
+        >
+          <div
+            className="recuerdos-lightbox-content"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Fotografía ampliada: ${selectedPhoto.groupTitle}`}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="recuerdos-lightbox-close"
+              onClick={() => setSelectedPhoto(null)}
+              aria-label="Cerrar fotografía"
+            >
+              ×
+            </button>
+            <img src={selectedPhoto.src} alt={selectedPhoto.alt} />
+            <div className="recuerdos-lightbox-caption">
+              <span>{selectedPhoto.groupTitle}</span>
+              <strong>{selectedPhoto.caption}</strong>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+
 function SectionPage({ section }) {
   const isSports = section.path === '/deportes'
   const isIdentity = section.path === '/identidad'
   const isAula = section.path === '/aula'
+  const isRecuerdos = section.path === '/recuerdos'
 
   return (
     <div className="app">
@@ -995,6 +1174,8 @@ function SectionPage({ section }) {
 
         {isAula && <ClassroomContent />}
 
+        {isRecuerdos && <RecuerdosGallery />}
+
         {isIdentity && (
           <section className="institution-content">
             <article className="institution-card">
@@ -1023,7 +1204,7 @@ function SectionPage({ section }) {
           </section>
         )}
 
-        {!isSports && !isIdentity && !isAula && (
+        {!isSports && !isIdentity && !isAula && !isRecuerdos && (
           <div className="page-placeholder">
             <h2>ESTA SECCIÓN ESTÁ EN CONSTRUCCIÓN</h2>
             <p>
