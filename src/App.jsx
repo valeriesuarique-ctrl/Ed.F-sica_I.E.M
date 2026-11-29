@@ -356,7 +356,12 @@ function Header() {
   return (
     <header className="topbar">
       <Link className="brand" to="/">
-        <span className="brand-icon">⚡</span>
+        <img
+          src="/logo.png"
+          alt="Logo de la Institución Educativa Manzanares"
+          className="brand-logo"
+        />
+
         <span>
           <strong>ED. FÍSICA IEM</strong>
           <small>DEPORTE · UNIÓN · DISCIPLINA</small>

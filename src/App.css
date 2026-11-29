@@ -2631,3 +2631,23 @@ input:focus-visible {
     transition: none;
   }
 }
+
+.logo.png {
+  width: 1px;
+  height: 1px;
+  object-fit: contain;
+  display: block;
+  
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.brand-logo {
+  width: 65px;
+  height: 65px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
